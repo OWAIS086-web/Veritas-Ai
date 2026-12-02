@@ -5,7 +5,7 @@ This file records only verified status. "Completed" means the listed tests were 
 **Environment used for verification (2026-11-23):** Windows 11, PowerShell 7, Docker 29.8.1 (Compose v5.5.1, 8 GB, 16 CPUs), Python 3.12 via uv 0.10.6, Node 24.14.1.
 
 **Open assumptions (please confirm or change):**
-- Hackathon category: **Frankenstein**.
+- Hackathon category: **Frankenstein** (confirmed by the user).
 - Scope: shipment-discrepancy vertical slice first.
 - Model access: one OpenAI-compatible provider interface (hosted or local Qwen). No GPU assumed. Provider credentials aren't configured yet; they are needed from Phase 2 task 7 onward.
 
@@ -22,7 +22,8 @@ This file records only verified status. "Completed" means the listed tests were 
 | 7: Evidence explorer and reporting | Completed | Quality gate 8/8 PASS (361 backend + 60 frontend tests, 0 skipped; 8 live tests deselected). The demo report in PDF, DOCX, XLSX and JSON cites the 5 evidence documents on their pages with the finding id. Orphan references and invented summary numbers fail the export. Side-by-side evidence comparison, forensic overlays, assignment and document requests. Playwright 10 passed plus 1 live test skipped with its reason, smoke 14/14, gitleaks clean. |
 | Document Comparison Lab | Completed | Quality gate 8/8 PASS (400 backend + 67 frontend tests, 0 skipped; 9 live tests deselected). Altered invoice: exactly its 3 planted changes; re-saved copy: none; rotated scan: its 2 changes plus the missing page. Live `qwen2.5vl:7b` confirmed 3/3 regions. Playwright 11 passed plus 1 live test skipped with its reason (2 browser workers), smoke 14/14, gitleaks clean. |
 | 9: Enterprise security, observability | Completed | Quality gate 8/8 PASS (447 backend + 68 frontend tests, 0 skipped). Playwright 16/16 with the live model (full shipment scenario), smoke 14/14, security scan 5/5, demo reset and benchmark run. |
-| 8, 10 | Not Started | No spec in `.kiro/specs`; scope needs your decision |
+| 8: Dependency audit and upgrades | Completed (frontend only) | pip-audit 0 vulnerabilities, semgrep 0 findings, npm audit 5 to 0 after upgrades. See Phase 8 below. |
+| 10: Submission readiness cleanup | In Progress | Cleanup, README, demo script and secrets check done. Final verification results are pending. See Phase 10 below. |
 
 ---
 
@@ -76,7 +77,7 @@ Spec tasks ticked: `platform-foundation/tasks.md` 6/6, `authentication-rbac/task
 - Tokens are organization-scoped. Switching organizations means signing in with `organization_id`. The UI has no organization switcher yet.
 - Retention days can be set, but the purge job is planned for enterprise-security task 7.
 - Test-only `ResourceWarning`s for the cached Redis client at session teardown (48 warnings, no failures).
-- `pip-audit`, `npm audit` and semgrep aren't run yet (enterprise-security task 6). npm reported that `recharts@2` and `eslint@9` are past active support. Upgrades are tracked for Phase 8.
+- `pip-audit`, `npm audit` and semgrep aren't run yet (enterprise-security task 6). npm reported that `recharts@2` and `eslint@9` are past active support. Phase 8 (below) records the audit and upgrades.
 - The clean-deployment check used a warm Docker build cache. A cold build downloads the base images (pulled earlier in this session).
 - Leftover test volumes `veritas-clean_pgdata` and `veritas-clean_redisdata` exist from the clean-deployment check. They are safe to delete with `docker volume rm veritas-clean_pgdata veritas-clean_redisdata`.
 
@@ -285,7 +286,7 @@ Spec tasks ticked: `document-forensics/tasks.md` 7/7. `design.md` was rewritten 
 - Stamps are compared only with other documents of the same case.
 - No copy-move detection was built. It was mentioned in the Phase 4 "Next" note but isn't part of the forensics spec.
 - Forensic anomalies don't feed findings or risk scores yet. That belongs to Phase 6 (investigation) and Phase 7 (risk).
-- **Repository hygiene (needs your decision):** commit `c5397bf` ("Initial commit: VERITAS AI backend") added a second, stale copy of the backend at the repository root: `app/` (256 files including `__pycache__`), `migrations/`, `tests/`, `pyproject.toml`, `uv.lock`, `alembic.ini`, `openapi.json` and `.dockerignore`. The real code is under `backend/`. Nothing builds from the root copy. Removing it is a separate commit for you to make.
+- **Repository hygiene (needs your decision):** commit `c5397bf` ("Initial commit: VERITAS AI backend") added a second, stale copy of the backend at the repository root: `app/` (256 files including `__pycache__`), `migrations/`, `tests/`, `pyproject.toml`, `uv.lock`, `alembic.ini`, `openapi.json` and `.dockerignore`. The real code is under `backend/`. Nothing builds from the root copy. It was removed in commit `c470635` (Phase 10).
 
 ### Next (Phase 6: autonomous investigation)
 The LangGraph workflow with eight bounded agents, the permissioned tool gateway, the reference validator, agent event logging and the human-review interrupt. The BGE embeddings and reranker also move here.
@@ -382,7 +383,7 @@ Recorded deviations:
 - The report's executive summary is either the template or an approved investigation's verified summary. No model call is made at report time.
 - Report history shows review status as it was at generation. It doesn't update when a finding is reviewed later; generating a new report picks up the change.
 - `smoke.sh` received the same report check as `smoke.ps1` but wasn't run here (no bash).
-- Still open from earlier phases: page-image extraction with the vision model, the BGE embeddings and reranker, and the stale backend copy at the repository root (your decision).
+- Still open from earlier phases: page-image extraction with the vision model, the BGE embeddings and reranker, (the stale root backend copy was removed in Phase 10).
 
 ### Next (Phases 8–10)
 Remaining specs: enterprise security and observability (Phase 9 in `docs/kiro-usage.md`'s spec table). Phases 8 and 10 have no separate spec in `.kiro/specs`; check the master plan before starting them.
@@ -497,3 +498,30 @@ Status: **Completed** (2026-11-24). All 15 tasks are ticked: `enterprise-securit
 
 ### Phases 8 and 10
 Not started. There is no spec for either in `.kiro/specs`; their scope needs your decision.
+
+## Phase 8: Dependency audit and upgrades
+Status: **Completed** (frontend dependencies only; commit `e310ec0`). Results from that commit:
+
+| Check | Result |
+|---|---|
+| `pip-audit` on `uv export` (`--all-extras`) | 0 vulnerabilities before and after. No backend dependency changed. |
+| `semgrep` with `.semgrep/veritas.yml` on `backend/app` and `frontend/src` | 0 findings |
+| `npm audit` | Before: 5 (1 critical `cross-spawn`, 1 high `react-router`, 3 moderate `vitest`/`mocker`). After: 0. |
+| After the upgrades | `tsc --noEmit`, `eslint --max-warnings=0`, `vitest run` (17 files, 68 tests) and `npm run build` pass. `openapi.json` is unchanged. |
+
+Upgrades: `recharts` 2 to 3.11, `react-router-dom` 6 to 7.18, `vitest` 3 to 4.1.
+Not upgraded: `eslint` stays on 9.39.5. ESLint 10 was tried and reverted, because the `react-hooks` v7 rules flag 5 existing effects (set-state-in-effect) that need refactors. ESLint 9 is past active support.
+Not re-run after the upgrades: the Playwright end-to-end suite and the Docker stack build.
+
+## Phase 10: Submission readiness cleanup
+Status: **In Progress**. Verification results are pending and will be recorded here.
+
+Done so far (no verification claimed beyond what is stated):
+- Removed the stale duplicate backend at the repository root (commit `c470635`) and untracked `__pycache__` files (commit `8a84263`).
+- README: category stated as Frankenstein (confirmed by the user), phases 8 and 10 updated, repository layout checked against the real layout.
+- Added `docs/demo-script.md` (demo video script, under 3 minutes).
+- Secrets check: gitleaks 8.30.1 (Windows binary, because Docker is not installed on this machine) scanned the 564 committable files (tracked plus untracked, not ignored): no leaks found. `git ls-files` lists no `.env`, key or certificate files. `.env` is ignored and `.env.example` is the only env file tracked.
+
+Pending: final quality gate, Playwright and smoke run on the final commit.
+
+Manual steps for the team: record and upload the video, fill in the Devpost form, make the repository public and confirm the MIT license shows in the About section, and create `.kiro/settings/mcp.json` from `docs/kiro-usage.md` section 5.

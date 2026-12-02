@@ -6,7 +6,7 @@
 
 VERITAS AI investigates a set of business documents together. It extracts fields with page and bounding-box provenance, compares documents against each other, connects entities in an evidence graph, runs a bounded multi-agent investigation, and produces cited reports for human review. It never declares a document forged or a party fraudulent. It reports observations, the evidence behind them and their limitations.
 
-> Kiroween 2026 hackathon submission. Category: **Frankenstein** (assumed; see `docs/implementation-progress.md`).
+> Kiroween 2026 hackathon submission. Category: **Frankenstein** (confirmed by the user).
 
 ## Status
 Development happens phase by phase. The real, verified state of every feature is in [`docs/implementation-progress.md`](docs/implementation-progress.md). Features that are not built yet show "Available in a later phase" in the UI.
@@ -23,7 +23,8 @@ Development happens phase by phase. The real, verified state of every feature is
 | 7 | Evidence Explorer (side-by-side documents at the cited pages with labelled highlights, forensic overlays, assignment and document requests) and Reports (PDF, DOCX, XLSX, JSON from one verified model; every citation re-checked before export; signed, hash-checked downloads) | Done |
 | Lab | Document Comparison Lab (Forensics Lab tab): original versus test document with page alignment, OCR and pixel comparison, Qwen2.5-VL region checks, synchronized viewers, review, annotated PDF/PNG, report and JSON downloads | Done |
 | 9 | Enterprise security and observability: catalog-checked tenant isolation and a cross-tenant test over every GET route, malicious-upload suite, rate limits, retention purge, edge headers and CORS, security-scan script (gitleaks, pip-audit, npm audit, semgrep, bandit), health/metrics/models endpoints, benchmark (`docs/benchmarks.md`), demo reset script | Done |
-| 8, 10 | No spec yet | Not started |
+| 8 | Dependency audit and upgrades (frontend: recharts 3, react-router 7, vitest 4; npm audit 5 to 0) | Done |
+| 10 | Submission readiness cleanup | In progress (final verification pending) |
 
 Optional local models: set `VERITAS_LLM_BASE_URL` to an OpenAI-compatible server such as Ollama (see `docs/deployment.md`). Every value a model returns is kept only if it is found on the page it cites.
 
@@ -50,7 +51,11 @@ The full instructions for Windows and Linux are in [`docs/deployment.md`](docs/d
 | `frontend/` | React, TypeScript, Vite |
 | `infrastructure/` | Dockerfiles, Nginx, Postgres init |
 | `docs/` | Architecture, deployment, progress, Kiro usage |
-| `scripts/` | Smoke test and quality gate (`.ps1` and `.sh`) |
+| `sample-data/` | Synthetic demo documents (`shipment-case/` has the 7 demo PDFs) |
+| `scripts/` | Smoke test, quality gate, security scan and demo reset (`.ps1` and `.sh`) |
+
+## How Kiro was used
+Specs, steering files, custom agents and hooks in `.kiro/` drove the build. See [`docs/kiro-usage.md`](docs/kiro-usage.md). A short demo video script is in [`docs/demo-script.md`](docs/demo-script.md).
 
 ## Pre-existing code disclosure
 None. All code in this repository was written during the Kiroween 2026 Submission Period. It uses only standard open-source frameworks and libraries, listed in `backend/pyproject.toml` and `frontend/package.json`.
